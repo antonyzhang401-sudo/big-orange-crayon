@@ -1,0 +1,18 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# PlatformIO / Arduino build output
+.pio/
+build/
+*.elf
+*.bin
+
+# SolidWorks temp/lock files
+~$*
+*.SLDLFP.bak
+
+# Secrets (e.g. WiFi credentials)
+secrets.h
