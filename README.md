@@ -35,28 +35,34 @@ The rocket was not recovered. With no GPS tracker in the avionics bay, both the 
 | Part | Model | Notes |
 |---|---|---|
 | Microcontroller | ESP32-C3 | |
-| IMU | _fill in_ | I2C |
-| Barometer | _fill in_ | I2C |
-| Storage | microSD module | _SPI / pins: fill in_ |
+| IMU | MPU6050 module | I2C, address 0x68, ±2 g / ±250 °/s |
+| Barometer | BMP280 | I2C, address 0x76 |
+| Storage | microSD module | SPI |
 | Power | LiPo battery | _capacity: fill in_ |
 
 ### Pin map
 
 | Signal | ESP32-C3 GPIO |
 |---|---|
-| I2C SDA | _fill in_ |
-| I2C SCL | _fill in_ |
-| SD CS | _fill in_ |
-| SD MOSI / MISO / SCK | _fill in_ |
+| I2C SDA | 20 |
+| I2C SCL | 21 |
+| SD CS | 7 |
+| SD SCK | 4 |
+| SD MOSI | 6 |
+| SD MISO | 5 |
 
 ## Building the firmware
 
-_Fill in once the code is uploaded (Arduino IDE or PlatformIO, board selection, libraries):_
+The firmware is Arduino-framework C++ (`firmware/flight_computer/flight_computer.ino`).
 
-1. Install the toolchain and the required libraries.
-2. Open `firmware/flight_computer/`.
-3. Select the ESP32-C3 board and upload.
-4. Data is written to the microSD card as CSV.
+1. Install the ESP32 board package and select an ESP32-C3 board.
+2. Install the libraries: Adafruit MPU6050, Adafruit BMP280, Adafruit Unified Sensor.
+3. Open `firmware/flight_computer/` and upload.
+4. Each run writes a new `/log_NNN.csv` to the microSD card (acceleration, gyro, temperature, pressure, altitude). See the firmware README for columns and units.
+
+## Test data
+
+Preliminary bench-test logs are in `data/`.
 
 ## Roadmap
 
