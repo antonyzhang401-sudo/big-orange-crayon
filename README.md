@@ -38,7 +38,7 @@ The rocket was not recovered. With no GPS tracker in the avionics bay, both the 
 | IMU | MPU6050 module | I2C, address 0x68, ±2 g / ±250 °/s |
 | Barometer | BMP280 | I2C, address 0x76 |
 | Storage | microSD module | SPI |
-| Power | LiPo battery | _capacity: fill in_ |
+| Power | LiPo battery | 3.7 V, 300 mAh |
 
 ### Pin map
 
@@ -58,7 +58,7 @@ The firmware is Arduino-framework C++ (`firmware/flight_computer/flight_computer
 1. Install the ESP32 board package and select an ESP32-C3 board.
 2. Install the libraries: Adafruit MPU6050, Adafruit BMP280, Adafruit Unified Sensor.
 3. Open `firmware/flight_computer/` and upload.
-4. Each run writes a new `/log_NNN.csv` to the microSD card (acceleration, gyro, temperature, pressure, altitude). See the firmware README for columns and units.
+4. Each run writes a new `/log_NNN.csv` to the microSD card (acceleration, gyro, temperature, pressure, altitude above the launch site). See the firmware README for columns and units.
 
 ## Test data
 

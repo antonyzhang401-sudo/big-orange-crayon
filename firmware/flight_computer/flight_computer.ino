@@ -20,7 +20,11 @@ File dataFile;
 String logFileName;
 
 // ============ SETTINGS ============
-const float RUN_DURATION_SECONDS = 18000.0; // 10 hours
+const float RUN_DURATION_SECONDS = 5.0 * 3600.0; // 5 hours
+const uint32_t LOG_INTERVAL_MS = 100;            // 10 samples per second
+const int GROUND_SAMPLES = 20;                   // readings averaged for the ground pressure reference
+
+float groundPressure_hPa = 1013.25;              // replaced at startup by the measured ground pressure
 
 void setup() {
   Serial.begin(115200);
@@ -32,10 +36,16 @@ void setup() {
   Wire.setClock(100000);
 
   // --- BMP280 ---
-  bmp.begin(0x76);
+  if (!bmp.begin(0x76)) {
+    Serial.println("BMP280 not found! Check wiring.");
+    while (1) delay(10);
+  }
 
   // --- MPU6050 ---
-  mpu.begin(0x68);
+  if (!mpu.begin(0x68)) {
+    Serial.println("MPU6050 not found! Check wiring.");
+    while (1) delay(10);
+  }
   mpu.setAccelerometerRange(MPU6050_RANGE_2_G);
   mpu.setGyroRange(MPU6050_RANGE_250_DEG);
 
@@ -43,10 +53,16 @@ void setup() {
   SPI.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
   if (!SD.begin(SD_CS)) {
     Serial.println("SD Card Mount Failed!");
-    while(1);
+    while (1) delay(10);
   } else {
     Serial.println("SD Card ready.");
   }
+
+  // --- GROUND PRESSURE REFERENCE ---
+  // Average several readings so altitude is measured relative to the launch site
+  groundPressure_hPa = readGroundPressure();
+  Serial.print("Ground pressure (hPa): ");
+  Serial.println(groundPressure_hPa, 2);
 
   // --- CREATE NEW FILE ---
   logFileName = findNewFileName();
@@ -55,14 +71,16 @@ void setup() {
 
   dataFile = SD.open(logFileName, FILE_WRITE);
   if (dataFile) {
-    dataFile.println("Time_s,AccelX,AccelY,AccelZ,GyroX,GyroY,GyroZ,TempC,PressurehPa,AltitudeM");
+    dataFile.println("Time_s,AccelX,AccelY,AccelZ,GyroX,GyroY,GyroZ,TempC,PressurehPa,RelAltitudeM");
     Serial.println("File opened and ready.");
   } else {
     Serial.println("Failed to open file!");
-    while(1);
+    while (1) delay(10);
   }
 
-  Serial.print("=== Ready! Logging every 5 seconds for ");
+  Serial.print("=== Ready! Logging every ");
+  Serial.print(LOG_INTERVAL_MS);
+  Serial.print(" ms for ");
   Serial.print(RUN_DURATION_SECONDS / 3600.0);
   Serial.println(" hours ===");
 }
@@ -73,7 +91,7 @@ void loop() {
 
   float tempC = bmp.readTemperature();
   float pressure = bmp.readPressure() / 100.0F;
-  float altitude = bmp.readAltitude(1013.25);
+  float altitude = bmp.readAltitude(groundPressure_hPa); // metres above the ground reference
 
   float timestamp_seconds = millis() / 1000.0;
 
@@ -103,16 +121,16 @@ void loop() {
 
   dataFile.flush();
 
-  // --- 10 HOUR CHECK ---
+  // --- RUN DURATION CHECK ---
   if (timestamp_seconds >= RUN_DURATION_SECONDS) {
     Serial.println();
-    Serial.println("=== 5 HOURS COMPLETE! Shutting down. ===");
+    Serial.println("=== RUN COMPLETE! Shutting down. ===");
 
     dataFile.close();
     esp_deep_sleep_start();
   }
 
-  delay(100);
+  delay(LOG_INTERVAL_MS);
 }
 
 // ======================================================
@@ -127,4 +145,16 @@ String findNewFileName() {
     }
   }
   return "/log_999.csv";
+}
+
+// ======================================================
+// GROUND PRESSURE REFERENCE
+// ======================================================
+float readGroundPressure() {
+  float sum = 0;
+  for (int i = 0; i < GROUND_SAMPLES; i++) {
+    sum += bmp.readPressure() / 100.0F;
+    delay(50);
+  }
+  return sum / GROUND_SAMPLES;
 }
